@@ -1,0 +1,13 @@
+services:
+  inventory:
+    build: .
+    image: inventory:dev
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - inventory-data:/app/data
+    init: true
+    stop_grace_period: 15s
+
+volumes:
+  inventory-data:

@@ -1,0 +1,11 @@
+node_modules/
+inventory-front-end/node_modules/
+inventory-front-end/dist/
+inventory_system/build/
+data/
+release/
+backups/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log
