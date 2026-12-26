@@ -5,29 +5,30 @@ COPY inventory-front-end/package*.json ./inventory-front-end/
 WORKDIR /src/inventory-front-end
 RUN npm ci
 COPY inventory-front-end/ ./
-RUN npm run build
+RUN npm run build && npm test
 
-FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS backend
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS base
+RUN apk upgrade --no-cache && apk add --no-cache libstdc++
+
+FROM base AS backend
+RUN apk add --no-cache build-base cmake
 WORKDIR /src
 COPY inventory_system/ ./
 RUN cmake -S . -B /build -DCMAKE_BUILD_TYPE=Release \
     && cmake --build /build --parallel 2 \
     && ctest --test-dir /build --output-on-failure
 
-FROM frontend AS tests
+FROM base AS tests
+RUN apk add --no-cache nodejs
 WORKDIR /src
 COPY tests/ ./tests/
 COPY --from=backend /build/inventory-api /usr/local/bin/inventory-api
 ENV INVENTORY_API_BIN=/usr/local/bin/inventory-api
-RUN npm --prefix inventory-front-end test && node --test tests/api.integration.test.mjs
+RUN node --test tests/api.integration.test.mjs
 
-FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS runtime
-RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 ca-certificates curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && groupadd --gid 10001 inventory \
-    && useradd --uid 10001 --gid inventory --no-create-home inventory \
+FROM base AS runtime
+RUN addgroup -g 10001 inventory \
+    && adduser -D -H -u 10001 -G inventory inventory \
     && mkdir -p /app/data && chown inventory:inventory /app/data
 WORKDIR /app
 COPY --from=tests /usr/local/bin/inventory-api /app/inventory-api
@@ -36,6 +37,6 @@ USER 10001:10001
 EXPOSE 8080
 VOLUME ["/app/data"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl --fail --silent http://127.0.0.1:8080/api/health || exit 1
+    CMD wget -q -O /dev/null http://127.0.0.1:8080/api/health || exit 1
 ENTRYPOINT ["/app/inventory-api"]
 CMD ["--bind", "0.0.0.0", "--port", "8080", "--database", "/app/data/inventory.sqlite", "--static-dir", "/app/web"]
