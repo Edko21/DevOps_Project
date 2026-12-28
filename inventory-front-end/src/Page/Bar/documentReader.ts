@@ -22,7 +22,7 @@ export async function readDocument(file: File, progress: Progress, signal: Abort
   async function ocr(canvas: HTMLCanvasElement) {
     cancelled(signal)
     if (!worker) {
-      worker = await createWorker(['bul', 'eng'], OEM.LSTM_ONLY, { workerPath: '/document-reader/worker.min.js', corePath: '/document-reader/core', langPath: '/document-reader/lang', gzip: false, workerBlobURL: false, cacheMethod: 'none', errorHandler: () => {}, logger: m => { if (!signal.aborted) progress(`${statuses[m.status] || 'Подготовка'} · ${Math.round(m.progress * 100)}%`) } })
+      worker = await createWorker(['eng'], OEM.LSTM_ONLY, { workerPath: '/document-reader/worker.min.js', corePath: '/document-reader/core', langPath: '/document-reader/lang', gzip: false, workerBlobURL: false, cacheMethod: 'none', errorHandler: () => {}, logger: m => { if (!signal.aborted) progress(`${statuses[m.status] || 'Подготовка'} · ${Math.round(m.progress * 100)}%`) } })
       cancelled(signal)
       await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT, preserve_interword_spaces: '1' })
     }

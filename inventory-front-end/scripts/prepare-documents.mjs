@@ -11,7 +11,7 @@ for (const name of await readdir('node_modules/tesseract.js-core')) {
   if (name.endsWith('.wasm.js') && name.includes('lstm')) await cp(path.join('node_modules/tesseract.js-core', name), path.join(target, 'core', name))
 }
 for (const name of ['cmaps', 'standard_fonts', 'wasm']) await cp(path.join('node_modules/pdfjs-dist', name), path.join(target, 'pdf', name), { recursive: true })
-const languages = ['bul', 'eng']
+const languages = ['eng']
 const expectedHashes = { bul: 'aebc9b0fcc8cfaf8a9f38a02bb7b85052bd850744696a2c11cf0081820e5b21e', eng: '7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2' }
 for (const lang of languages) {
   const destination = path.join(target, 'lang', `${lang}.traineddata`)
