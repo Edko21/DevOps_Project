@@ -54,9 +54,12 @@ spec:
                 - ALL
 
           readinessProbe:
-            httpGet:
+             httpGet:
               path: /api/health
               port: 8080
+              httpHeaders:
+                - name: Host
+                  value: "127.0.0.1:8080"
 
           volumeMounts:
             - name: data
